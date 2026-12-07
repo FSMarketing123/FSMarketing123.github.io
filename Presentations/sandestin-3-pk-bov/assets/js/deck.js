@@ -823,15 +823,14 @@ document.addEventListener('keydown',e=>{
   deck.addEventListener('touchend',e=>{ if(!s) return; const dx=e.changedTouches[0].clientX-s.x, dy=e.changedTouches[0].clientY-s.y;
     if(Date.now()-s.t<800&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6) (dx<0?next:prev)(); s=null; },{passive:true}); })();
 
-/* mouse: an arrow cursor on the left or right half of the slide; clicking moves to the previous or next slide.
-   Within the edge bands (EDGE of the slide width from each side) the arrow always wins, even over photos, logos or tables.
-   Elsewhere, anything interactive keeps its own cursor and click. */
+/* mouse: near the left or right edge of the slide (EDGE of its width) an arrow cursor shows, on top of anything underneath;
+   clicking there moves to the previous or next slide. The rest of the slide keeps its normal cursor and clicks. */
 (function(){ if(!matchMedia('(pointer:fine)').matches) return;
   const EDGE=0.09;
   const SKIP='a,button,input,select,textarea,label,summary,[role=button],[role=tab],[tabindex]:not(.s),.zoomable,.lt,.hit,.cv-sec,.chart,.sheet,.tbl,.tilt,.tc-l,.tc-m,.ka .btns,dialog,svg .dn-seg';
   const zone=e=>{ if(!root.classList.contains('stage')) return null; const t=e.target; if(!t.closest||t.closest('dialog')) return null;
     const r=deck.getBoundingClientRect(), x=e.clientX-r.left, w=r.width, edge=x<w*EDGE||x>w*(1-EDGE);
-    if(!edge&&t.closest(SKIP)) return null;
+    if(!edge) return null;
     const left=x<w/2, z=left?(cur>0?'prev':null):(cur<N-1?'next':null);
     return z?{z,edge}:null; };
   const set=v=>{ deck.classList.toggle('cur-prev',!!v&&v.z==='prev'); deck.classList.toggle('cur-next',!!v&&v.z==='next'); deck.classList.toggle('cur-edge',!!v&&v.edge); };
