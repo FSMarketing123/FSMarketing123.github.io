@@ -823,6 +823,20 @@ document.addEventListener('keydown',e=>{
   deck.addEventListener('touchend',e=>{ if(!s) return; const dx=e.changedTouches[0].clientX-s.x, dy=e.changedTouches[0].clientY-s.y;
     if(Date.now()-s.t<800&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6) (dx<0?next:prev)(); s=null; },{passive:true}); })();
 
+/* mouse: an arrow cursor on the left or right half of the slide; clicking moves to the previous or next slide.
+   Anything interactive (links, buttons, photos, logos, charts, exhibits, form controls) keeps its own cursor and click. */
+(function(){ if(!matchMedia('(pointer:fine)').matches) return;
+  const SKIP='a,button,input,select,textarea,label,summary,[role=button],[role=tab],[tabindex]:not(.s),.zoomable,.lt,.hit,.cv-sec,.chart,.sheet,.tbl,.tilt,.tc-l,.tc-m,.ka .btns,dialog,svg .dn-seg';
+  const zone=e=>{ if(!root.classList.contains('stage')) return null; const t=e.target; if(!t.closest||t.closest(SKIP)) return null;
+    const r=deck.getBoundingClientRect(), left=e.clientX<r.left+r.width/2;
+    if(left&&cur>0) return 'prev'; if(!left&&cur<N-1) return 'next'; return null; };
+  const set=z=>{ deck.classList.toggle('cur-prev',z==='prev'); deck.classList.toggle('cur-next',z==='next'); };
+  deck.addEventListener('mousemove',e=>set(zone(e)));
+  deck.addEventListener('mouseleave',()=>set(null));
+  deck.addEventListener('click',e=>{ if(e.button!==0||e.defaultPrevented) return; const sel=getSelection&&getSelection(); if(sel&&String(sel).length) return;
+    const z=zone(e); if(!z) return; (z==='prev'?prev:next)(); requestAnimationFrame(()=>set(zone(e))); });
+})();
+
 /* fit: scaled 1600×900 stage when there is room, otherwise reflowing scenes */
 function fit(){ const W=innerWidth, H=innerHeight, k=Math.min(W/1600,H/900);
   const stage=k>=0.6&&W/H>=1.2; root.classList.toggle('stage',stage); root.classList.toggle('flow',!stage); root.style.setProperty('--k',k.toFixed(4)); }
