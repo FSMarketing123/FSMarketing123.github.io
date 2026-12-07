@@ -741,3 +741,4 @@ html.flow .inv-note{position:static!important; margin:4px 0 8px}
 .sheet.fit table.data thead th{position:static}
 .fit-on .scroll-hint{display:none}
 html.flow .fitbtn{display:none}
+.sheet.fit,.sheet.fit.more{box-shadow:none}
