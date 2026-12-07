@@ -778,7 +778,7 @@ function go(i,opt={}){
   if(!next.inited){ next.inited=true; try{ next.init&&next.init(el); }catch(err){ console.error('scene init',next.id,err); } }
   void el.offsetWidth; el.classList.remove('go-now'); el.classList.add('on'); el.inert=false; el.removeAttribute('aria-hidden'); tally(el); if(!el._zoomed){ el._zoomed=1; photoBind(); }
   if(root.classList.contains('flow')) el.scrollTop=0;
-  cur=i;
+  cur=i; dispatchEvent(new Event('deck:slide'));
   if(location.hash.slice(1)!==next.id) history.replaceState(null,'','#'+next.id);
   $('#count').textContent=`${i+1} / ${N}`; $('#bar').style.width=((i+1)/N*100)+'%';
   $('#chapLbl').textContent=next.ch?CH[next.ch].t:'Hotel Portfolio at Grand Boulevard';
@@ -842,6 +842,18 @@ document.addEventListener('keydown',e=>{
     else { e.preventDefault(); e.stopPropagation(); }
     (v.z==='prev'?prev:next)(); requestAnimationFrame(()=>set(zone(e))); },true);
 })();
+
+/* navigation bar: after 3 seconds with no mouse, key, touch or slide change it slides down and fades away;
+   any activity brings it back. It stays while the pointer is over it or a control in it has keyboard focus. */
+(function(){ const ui=$('#ui'); if(!ui) return; let t=0, over=false;
+  const hide=()=>{ if(over||ui.contains(document.activeElement)||document.querySelector('dialog[open]')) { arm(); return; } root.classList.add('ui-idle'); };
+  const arm=()=>{ clearTimeout(t); t=setTimeout(hide,3000); };
+  const wake=()=>{ root.classList.remove('ui-idle'); arm(); };
+  ['mousemove','mousedown','keydown','touchstart','wheel'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
+  ui.addEventListener('mouseover',()=>{ over=true; wake(); }); ui.addEventListener('mouseout',e=>{ if(!ui.contains(e.relatedTarget)) over=false; });
+  ui.addEventListener('focusin',wake);
+  window.addEventListener('deck:slide',wake);
+  arm(); })();
 
 /* fit: scaled 1600×900 stage when there is room, otherwise reflowing scenes */
 function fit(){ const W=innerWidth, H=innerHeight, k=Math.min(W/1600,H/900);

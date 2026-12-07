@@ -734,3 +734,9 @@ html.stage #deck.cur-next{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://ww
 
 /* in the edge bands the arrow cursor shows over everything underneath */
 html.stage #deck.cur-edge *{cursor:inherit!important}
+
+/* auto-hiding navigation bar */
+#ui{transition:transform .9s var(--ease), opacity .9s var(--ease)}
+html.ui-idle #ui{transform:translateY(110%); opacity:0}
+html.ui-idle #ui *{pointer-events:none!important}
+@media (prefers-reduced-motion:reduce){ #ui{transition:opacity .4s linear} html.ui-idle #ui{transform:none} }
