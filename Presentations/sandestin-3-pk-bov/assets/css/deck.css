@@ -731,3 +731,6 @@ html.flow.motion .s.on[data-enter] .a{transform:none}
 /* slide navigation cursors (left half: previous, right half: next) */
 html.stage #deck.cur-prev{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='20' fill='%23232C64' fill-opacity='.88' stroke='white' stroke-width='2'/%3E%3Cpath d='M25 14l-8 8 8 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 22 22, w-resize}
 html.stage #deck.cur-next{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='20' fill='%23232C64' fill-opacity='.88' stroke='white' stroke-width='2'/%3E%3Cpath d='M19 14l8 8-8 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 22 22, e-resize}
+
+/* in the edge bands the arrow cursor shows over everything underneath */
+html.stage #deck.cur-edge *{cursor:inherit!important}

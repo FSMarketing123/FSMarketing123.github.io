@@ -824,17 +824,24 @@ document.addEventListener('keydown',e=>{
     if(Date.now()-s.t<800&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6) (dx<0?next:prev)(); s=null; },{passive:true}); })();
 
 /* mouse: an arrow cursor on the left or right half of the slide; clicking moves to the previous or next slide.
-   Anything interactive (links, buttons, photos, logos, charts, exhibits, form controls) keeps its own cursor and click. */
+   Within the edge bands (EDGE of the slide width from each side) the arrow always wins, even over photos, logos or tables.
+   Elsewhere, anything interactive keeps its own cursor and click. */
 (function(){ if(!matchMedia('(pointer:fine)').matches) return;
+  const EDGE=0.09;
   const SKIP='a,button,input,select,textarea,label,summary,[role=button],[role=tab],[tabindex]:not(.s),.zoomable,.lt,.hit,.cv-sec,.chart,.sheet,.tbl,.tilt,.tc-l,.tc-m,.ka .btns,dialog,svg .dn-seg';
-  const zone=e=>{ if(!root.classList.contains('stage')) return null; const t=e.target; if(!t.closest||t.closest(SKIP)) return null;
-    const r=deck.getBoundingClientRect(), left=e.clientX<r.left+r.width/2;
-    if(left&&cur>0) return 'prev'; if(!left&&cur<N-1) return 'next'; return null; };
-  const set=z=>{ deck.classList.toggle('cur-prev',z==='prev'); deck.classList.toggle('cur-next',z==='next'); };
+  const zone=e=>{ if(!root.classList.contains('stage')) return null; const t=e.target; if(!t.closest||t.closest('dialog')) return null;
+    const r=deck.getBoundingClientRect(), x=e.clientX-r.left, w=r.width, edge=x<w*EDGE||x>w*(1-EDGE);
+    if(!edge&&t.closest(SKIP)) return null;
+    const left=x<w/2, z=left?(cur>0?'prev':null):(cur<N-1?'next':null);
+    return z?{z,edge}:null; };
+  const set=v=>{ deck.classList.toggle('cur-prev',!!v&&v.z==='prev'); deck.classList.toggle('cur-next',!!v&&v.z==='next'); deck.classList.toggle('cur-edge',!!v&&v.edge); };
   deck.addEventListener('mousemove',e=>set(zone(e)));
   deck.addEventListener('mouseleave',()=>set(null));
-  deck.addEventListener('click',e=>{ if(e.button!==0||e.defaultPrevented) return; const sel=getSelection&&getSelection(); if(sel&&String(sel).length) return;
-    const z=zone(e); if(!z) return; (z==='prev'?prev:next)(); requestAnimationFrame(()=>set(zone(e))); });
+  // capture phase: an edge click is taken before photos, logos or buttons underneath can act on it
+  deck.addEventListener('click',e=>{ if(e.button!==0) return; const v=zone(e); if(!v) return;
+    if(!v.edge){ if(e.defaultPrevented) return; const sel=getSelection&&getSelection(); if(sel&&String(sel).length) return; }
+    else { e.preventDefault(); e.stopPropagation(); }
+    (v.z==='prev'?prev:next)(); requestAnimationFrame(()=>set(zone(e))); },true);
 })();
 
 /* fit: scaled 1600×900 stage when there is room, otherwise reflowing scenes */
