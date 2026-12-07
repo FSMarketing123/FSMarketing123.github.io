@@ -417,6 +417,22 @@ function VAL(k,no,id,title,sub,hdrKind){ const v=V.views[k], M=v.metrics, tri=!!
       <p style="font:italic 11px/1 var(--sans);margin:8px 0 0">* Note: Includes Capex &amp; Closing Costs.</p></div>
     <div class="ka a d3"><div class="ka-h"><h5>Key Assumptions</h5><div class="btns"><button type="button" class="mini-btn calc" data-detail="calc:${k}">Cap-rate explorer</button></div></div><ul>${v.assumptions.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`}); }
 /* financial exhibit pages */
+/* exhibit pages: "Full page" shrinks the whole exhibit to fit the slide (no scrolling); "Scroll view" shows it at full size.
+   The choice applies to every exhibit page and is remembered in this browser. Phones always scroll. */
+const SHEET_PAGES=new Set();
+const SHEET_FIT={on:(()=>{ try{ return localStorage.getItem('bov-sheet-fit')!=='0'; }catch(e){ return true; } })(),
+  save(){ try{ localStorage.setItem('bov-sheet-fit',this.on?'1':'0'); }catch(e){} }};
+function sheetFit(el){ const sh=$('.sheet',el), inner=$('.sheet-in',el), b=$('.fitbtn',el); if(!sh||!inner) return;
+  const on=SHEET_FIT.on&&root.classList.contains('stage');
+  el.classList.toggle('fit-on',on); sh.classList.toggle('fit',on);
+  b.setAttribute('aria-pressed',String(SHEET_FIT.on)); b.innerHTML=SHEET_FIT.on?'<span aria-hidden="true">⤢</span> Scroll view':'<span aria-hidden="true">⤡</span> Full page';
+  b.title=SHEET_FIT.on?'Show the exhibit at full size, with scrolling':'Fit the whole exhibit on the slide';
+  inner.style.zoom=''; if(!on) return;
+  const avail=sh.clientHeight-4; let z=Math.min(1,avail/inner.scrollHeight,sh.clientWidth/inner.scrollWidth);
+  const availW=sh.clientWidth-2;
+  for(let n=0;n<5;n++){ inner.style.zoom=z.toFixed(4); const h=inner.offsetHeight*z, w=inner.scrollWidth*z; if(h<=avail&&w<=availW) break; z*=Math.min(avail/h,availW/w)*0.995; }  // scaling changes row wrapping, so re-measure
+  sh.scrollTop=0; }
+addEventListener('resize',()=>SHEET_PAGES.forEach(sheetFit));
 function SHEET(no,id,k,kind,title,hdrKind){ const v=V.views[k], R=V.returns[k], tri=!!v.scenario;
   let html='', notes=[];
   if(kind==='cfh'){ html=cfTable(T.cf[k].historical,v.sub); notes=V.cfFootnotes.map(esc).concat(k==='portfolio'||k==='hyatt'?['Non-operating income (shown negative within fixed charges) reflects lease income, including the Perla Baking Co. lease at the Hyatt Place.']:[]); }
@@ -426,9 +442,10 @@ function SHEET(no,id,k,kind,title,hdrKind){ const v=V.views[k], R=V.returns[k], 
   if(kind==='unlev'){ html=unlevTables(R); notes=[esc(V.disclaimer)]; }
   const tags={cfh:KTAG.hist+KTAG.forecast,cfp:KTAG.proj,pen:KTAG.hist+KTAG.forecast+KTAG.proj,lev:KTAG.proj,unlev:KTAG.proj}[kind]+(tri?KTAG.scn:'');
   P({id,no,ch:3,title,hdr:hdrKind,scn:tri,cls:'xs',
-    body:`<div class="sheet-tags">${tags}</div><div class="sheet a d1" tabindex="0" role="region" aria-label="${esc(title.replace(/<[^>]+>/g,''))}">${html}<div class="notes">${notes.map(n=>`<p>${n}</p>`).join('')}<p>Source: BOV p. ${no}.</p></div></div>`,
+    body:`<div class="sheet-tags">${tags}<button type="button" class="fitbtn" aria-pressed="true"></button></div><div class="sheet a d1" tabindex="0" role="region" aria-label="${esc(title.replace(/<[^>]+>/g,''))}"><div class="sheet-in">${html}<div class="notes">${notes.map(n=>`<p>${n}</p>`).join('')}<p>Source: BOV p. ${no}.</p></div></div></div>`,
     init(el){ const sh=$('.sheet',el); if(sh.scrollHeight>sh.clientHeight+4){ sh.classList.add('more'); $('.sheet-tags',el).insertAdjacentHTML('beforeend','<span class="scroll-hint">Scroll the exhibit for all rows ↓</span>'); sh.addEventListener('scroll',()=>sh.classList.toggle('more',sh.scrollTop+sh.clientHeight<sh.scrollHeight-4),{passive:true}); }
-      const cb=$('input[data-ratio]',el); if(cb){ cb.checked=true; const t=$('#'+cb.dataset.ratio,el); setRatio(t,true); cb.addEventListener('change',()=>setRatio(t,cb.checked)); } }}); }
+      const cb=$('input[data-ratio]',el); if(cb){ cb.checked=true; const t=$('#'+cb.dataset.ratio,el); setRatio(t,true); cb.addEventListener('change',()=>{ setRatio(t,cb.checked); sheetFit(el); }); }
+      SHEET_PAGES.add(el); $('.fitbtn',el).addEventListener('click',()=>{ SHEET_FIT.on=!SHEET_FIT.on; SHEET_FIT.save(); SHEET_PAGES.forEach(sheetFit); }); sheetFit(el); }}); }
 
 VAL('portfolio',25,'portfolio-valuation','Valuation Metrics &amp; Key Assumptions - Portfolio (Consolidated)','Consolidation: Howard Group 3 Property Portfolio At Grand Boulevard','port');
 SHEET(26,'portfolio-historical','portfolio','cfh','Historical Cash Flow Summary - Portfolio (Consolidated)','port');
@@ -840,7 +857,7 @@ document.addEventListener('keydown',e=>{
   deck.addEventListener('mousemove',e=>set(zone(e)));
   deck.addEventListener('mouseleave',()=>set(null));
   // capture phase: an edge click is taken before photos, logos or buttons underneath can act on it
-  deck.addEventListener('click',e=>{ if(e.button!==0) return; const v=zone(e); if(!v) return; e.preventDefault(); e.stopPropagation();
+  deck.addEventListener('click',e=>{ if(e.button!==0||e.detail===0) return; const v=zone(e); if(!v) return; e.preventDefault(); e.stopPropagation();
     if(v.z==='menu'){ set(null); openMenu(e.clientX,e.clientY); return; }
     (v.z==='prev'?prev:next)(); requestAnimationFrame(()=>set(zone(e))); },true);
 
