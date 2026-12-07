@@ -823,24 +823,52 @@ document.addEventListener('keydown',e=>{
   deck.addEventListener('touchend',e=>{ if(!s) return; const dx=e.changedTouches[0].clientX-s.x, dy=e.changedTouches[0].clientY-s.y;
     if(Date.now()-s.t<800&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6) (dx<0?next:prev)(); s=null; },{passive:true}); })();
 
-/* mouse: near the left or right edge of the slide (EDGE of its width) an arrow cursor shows, on top of anything underneath;
-   clicking there moves to the previous or next slide. The rest of the slide keeps its normal cursor and clicks. */
+/* mouse navigation (desktop):
+   - near the left or right edge (EDGE of the slide width) an arrow cursor shows on top of anything; a click there moves back or forward;
+   - near the top or bottom (VEDGE of the slide height) a small 3x3 grid cursor shows; a click opens a menu that fans out around the
+     pointer (previous, next, all slides, full screen, with the slide count), and its centre button closes it. */
 (function(){ if(!matchMedia('(pointer:fine)').matches) return;
-  const EDGE=0.09;
-  const SKIP='a,button,input,select,textarea,label,summary,[role=button],[role=tab],[tabindex]:not(.s),.zoomable,.lt,.hit,.cv-sec,.chart,.sheet,.tbl,.tilt,.tc-l,.tc-m,.ka .btns,dialog,svg .dn-seg';
-  const zone=e=>{ if(!root.classList.contains('stage')) return null; const t=e.target; if(!t.closest||t.closest('dialog')) return null;
-    const r=deck.getBoundingClientRect(), x=e.clientX-r.left, w=r.width, edge=x<w*EDGE||x>w*(1-EDGE);
-    if(!edge) return null;
-    const left=x<w/2, z=left?(cur>0?'prev':null):(cur<N-1?'next':null);
-    return z?{z,edge}:null; };
-  const set=v=>{ deck.classList.toggle('cur-prev',!!v&&v.z==='prev'); deck.classList.toggle('cur-next',!!v&&v.z==='next'); deck.classList.toggle('cur-edge',!!v&&v.edge); };
+  root.classList.add('mouse-nav');
+  const EDGE=0.09, VEDGE=0.1;
+  const zone=e=>{ if(!root.classList.contains('stage')||RM_OPEN()) return null; const t=e.target; if(!t.closest||t.closest('dialog,#rmenu')) return null;
+    const r=deck.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, w=r.width, h=r.height;
+    if(x<w*EDGE) return cur>0?{z:'prev',edge:true}:null;
+    if(x>w*(1-EDGE)) return cur<N-1?{z:'next',edge:true}:null;
+    if(y<h*VEDGE||y>h*(1-VEDGE)) return {z:'menu',edge:true};
+    return null; };
+  const set=v=>{ deck.classList.toggle('cur-prev',!!v&&v.z==='prev'); deck.classList.toggle('cur-next',!!v&&v.z==='next'); deck.classList.toggle('cur-menu',!!v&&v.z==='menu'); deck.classList.toggle('cur-edge',!!v); };
   deck.addEventListener('mousemove',e=>set(zone(e)));
   deck.addEventListener('mouseleave',()=>set(null));
   // capture phase: an edge click is taken before photos, logos or buttons underneath can act on it
-  deck.addEventListener('click',e=>{ if(e.button!==0) return; const v=zone(e); if(!v) return;
-    if(!v.edge){ if(e.defaultPrevented) return; const sel=getSelection&&getSelection(); if(sel&&String(sel).length) return; }
-    else { e.preventDefault(); e.stopPropagation(); }
+  deck.addEventListener('click',e=>{ if(e.button!==0) return; const v=zone(e); if(!v) return; e.preventDefault(); e.stopPropagation();
+    if(v.z==='menu'){ set(null); openMenu(e.clientX,e.clientY); return; }
     (v.z==='prev'?prev:next)(); requestAnimationFrame(()=>set(zone(e))); },true);
+
+  /* radial menu */
+  const I={prev:'<path d="M15 6l-6 6 6 6"/>', next:'<path d="M9 6l6 6-6 6"/>', grid:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+    fs:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', fsx:'<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+  const ic=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const ITEMS=[['prev','Previous slide',I.prev,()=>prev()],['ov','All slides',I.grid,()=>openOv()],['next','Next slide',I.next,()=>next()],['fs','Full screen',I.fs,()=>toggleFs()]];
+  const ANG={prev:180,ov:270,next:0,fs:90}, R=84;
+  const m=document.createElement('div'); m.id='rmenu'; m.setAttribute('role','menu'); m.setAttribute('aria-label','Presentation menu'); m.hidden=true;
+  m.innerHTML=ITEMS.map(([k,l,p],i)=>`<button type="button" role="menuitem" class="rm-i" data-k="${k}" aria-label="${l}" style="--a:${ANG[k]}deg;--i:${i}"><span class="rm-ic">${ic(p)}</span><span class="rm-l">${l}</span></button>`).join('')
+    +`<button type="button" class="rm-c" aria-label="Close menu">${ic(I.x)}</button><span class="rm-n" aria-live="polite"></span>`;
+  document.body.appendChild(m);
+  function RM_OPEN(){ return !m.hidden; }
+  function openMenu(x,y){ const pad=R+48; x=Math.min(Math.max(x,pad),innerWidth-pad); y=Math.min(Math.max(y,pad),innerHeight-pad);
+    m.style.left=x+'px'; m.style.top=y+'px'; refresh(); m.hidden=false; void m.offsetWidth; m.classList.add('open'); $('.rm-c',m).focus({preventScroll:true}); }
+  function closeMenu(){ if(m.hidden) return; m.classList.remove('open'); setTimeout(()=>{ if(!m.classList.contains('open')) m.hidden=true; },260); }
+  function refresh(){ $('.rm-n',m).textContent=`${cur+1} / ${N}`; const fsOn=!!document.fullscreenElement;
+    const fb=$('[data-k="fs"]',m); fb.setAttribute('aria-label',fsOn?'Exit full screen':'Full screen'); $('.rm-l',fb).textContent=fsOn?'Exit full screen':'Full screen'; $('.rm-ic',fb).innerHTML=ic(fsOn?I.fsx:I.fs);
+    $('[data-k="prev"]',m).disabled=cur<=0; $('[data-k="next"]',m).disabled=cur>=N-1; }
+  m.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation();
+    if(b.classList.contains('rm-c')){ closeMenu(); return; }
+    const it=ITEMS.find(x=>x[0]===b.dataset.k); if(!it) return; if(it[0]==='ov'||it[0]==='fs') closeMenu(); it[3](); refresh(); });
+  document.addEventListener('mousedown',e=>{ if(!m.hidden&&!m.contains(e.target)) closeMenu(); },true);
+  document.addEventListener('keydown',e=>{ if(m.hidden) return; if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); closeMenu(); } },true);
+  addEventListener('deck:slide',()=>{ if(!m.hidden) refresh(); });
+  document.addEventListener('fullscreenchange',()=>{ if(!m.hidden) refresh(); });
+  addEventListener('resize',closeMenu);
 })();
 
 /* navigation bar: after 3 seconds with no mouse, key, touch or slide change it slides down and fades away;
@@ -888,6 +916,7 @@ if(document.fullscreenEnabled){ $('#fsBtn').hidden=false; $('#fsBtn').onclick=to
 let hintT=setTimeout(hideHint,6000);
 function hideHint(){ clearTimeout(hintT); $('#hint').classList.add('off'); }
 if('ontouchstart' in window) $('#hint').textContent='Swipe or use the arrows to move · Slides for the full list';
+else if(matchMedia('(pointer:fine)').matches) $('#hint').textContent='Click the left or right edge to move · click near the top or bottom for the menu · G for all slides';
 
 /* boot */
 fit(); setMotion();
@@ -898,7 +927,7 @@ if(new URLSearchParams(location.search).has('present')){
   p.innerHTML=`<div class="pr-in"><img src="assets/logos/hwe-white.png" alt="Hodges Ward Elliott" class="pr-hwe"><p class="pr-k">Broker’s Opinion of Value · November 2026</p>
     <h1>Hotel Portfolio at Grand Boulevard Sandestin</h1><p class="pr-s">Courtyard · Residence Inn · Hyatt Place · Prepared for Howard Group</p>
     <button type="button" class="pr-go">Start presentation <span aria-hidden="true">→</span></button>
-    <p class="pr-h">Full screen · ← → or click Next to move · G for all slides · Esc to exit full screen</p></div>`;
+    <p class="pr-h">Full screen · ← → or click the slide's left or right edge to move · click near the top or bottom for the menu · Esc to exit full screen</p></div>`;
   document.body.appendChild(p); const b=$('.pr-go',p); b.focus();
   b.addEventListener('click',()=>{ (root.requestFullscreen?root.requestFullscreen():Promise.reject()).catch(()=>{}); go(0,{instant:true}); p.classList.add('out'); setTimeout(()=>p.remove(),600); });
 }

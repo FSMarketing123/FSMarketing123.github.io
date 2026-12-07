@@ -740,3 +740,24 @@ html.stage #deck.cur-edge *{cursor:inherit!important}
 html.ui-idle #ui{transform:translateY(110%); opacity:0}
 html.ui-idle #ui *{pointer-events:none!important}
 @media (prefers-reduced-motion:reduce){ #ui{transition:opacity .4s linear} html.ui-idle #ui{transform:none} }
+
+/* ---------- mouse navigation: grid cursor at the top and bottom, radial menu ---------- */
+html.stage #deck.cur-menu{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16.5' fill='%23232C64' fill-opacity='.9' stroke='white' stroke-width='1.5'/%3E%3Crect x='10' y='10' width='4' height='4' rx='1' fill='white'/%3E%3Crect x='16' y='10' width='4' height='4' rx='1' fill='white'/%3E%3Crect x='22' y='10' width='4' height='4' rx='1' fill='white'/%3E%3Crect x='10' y='16' width='4' height='4' rx='1' fill='white'/%3E%3Crect x='16' y='16' width='4' height='4' rx='1' fill='white'/%3E%3Crect x='22' y='16' width='4' height='4' rx='1' fill='white'/%3E%3Crect x='10' y='22' width='4' height='4' rx='1' fill='white'/%3E%3Crect x='16' y='22' width='4' height='4' rx='1' fill='white'/%3E%3Crect x='22' y='22' width='4' height='4' rx='1' fill='white'/%3E%3C/svg%3E") 18 18, pointer}
+/* the bottom bar gives way to the menu on mouse devices; it still appears for keyboard users who tab into it */
+html.stage.mouse-nav #ui{transform:translateY(110%); opacity:0}
+html.stage.mouse-nav #ui:focus-within{transform:none; opacity:1}
+#rmenu{position:fixed; z-index:120; width:0; height:0; font:600 11px/1 var(--sans)}
+#rmenu[hidden]{display:none}
+#rmenu .rm-c,#rmenu .rm-i{position:absolute; left:0; top:0; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; display:grid; place-items:center; cursor:pointer; border:1.5px solid rgba(255,255,255,.85); color:#fff; background:rgba(35,44,100,.94); box-shadow:0 8px 22px rgba(0,0,0,.35); backdrop-filter:blur(6px)}
+#rmenu .rm-c{width:44px; height:44px; margin:-22px 0 0 -22px; background:var(--green); z-index:2; transform:scale(.4); opacity:0; transition:transform .25s var(--ease), opacity .2s}
+#rmenu .rm-i{transform:rotate(var(--a)) translate(0) rotate(calc(-1 * var(--a))) scale(.3); opacity:0; transition:transform .38s cubic-bezier(.2,.9,.25,1.25) calc(var(--i) * 35ms), opacity .25s calc(var(--i) * 35ms), background .2s}
+#rmenu.open .rm-c{transform:none; opacity:1}
+#rmenu.open .rm-i{transform:rotate(var(--a)) translate(84px) rotate(calc(-1 * var(--a))); opacity:1}
+#rmenu .rm-i:hover,#rmenu .rm-i:focus-visible{background:var(--green); outline:none}
+#rmenu .rm-c:hover,#rmenu .rm-c:focus-visible{background:#74B81A; outline:none}
+#rmenu .rm-i:disabled{opacity:.35!important; cursor:default; background:rgba(35,44,100,.94)}
+#rmenu .rm-l{position:absolute; top:calc(100% + 7px); left:50%; transform:translateX(-50%); white-space:nowrap; padding:5px 8px; background:rgba(17,22,58,.92); border-radius:4px; letter-spacing:.12em; text-transform:uppercase; opacity:0; pointer-events:none; transition:opacity .2s}
+#rmenu .rm-i:hover .rm-l,#rmenu .rm-i:focus-visible .rm-l{opacity:1}
+#rmenu .rm-n{position:absolute; left:0; top:0; transform:translate(calc(-50% + 78px),calc(-50% - 78px)); padding:5px 10px; border-radius:999px; background:rgba(17,22,58,.92); color:#fff; letter-spacing:.14em; white-space:nowrap; opacity:0; transition:opacity .3s .1s}
+#rmenu.open .rm-n{opacity:1}
+@media (prefers-reduced-motion:reduce){ #rmenu .rm-i,#rmenu .rm-c{transition:opacity .15s linear} }
